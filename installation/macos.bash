@@ -13,6 +13,20 @@ echo Tools Directory: $TOOLS_DIR
 # Sicherstellen, dass das Verzeichnis für die Tools existiert
 mkdir -p "$TOOLS_DIR"
 
+echo "=== Installing System Dependencies ==="
+
+# Check if Homebrew is installed
+if ! command -v brew &> /dev/null; then
+    echo "Homebrew not found. Installing Homebrew..."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+else
+    echo "Homebrew is already installed"
+fi
+
+# Install system dependencies required for Pillow
+echo "Installing system libraries for Pillow..."
+brew install jpeg libpng libtiff webp
+
 echo "=== Installing Python Environment ==="
 
 # Erstelle eine Python-Umgebung im .tools-Ordner
@@ -70,6 +84,31 @@ for script in "$SCRIPTSDIR"/*.py; do
     sudo mv "$SCRIPTSDIR/$script_name" "$TOOLS_DIR"
 done
 
-source ~/.bash_profile
+# Detect the user's default shell (not the shell running this script)
+# Check $SHELL environment variable first as it shows the user's default shell
+if [ "$SHELL" = "/bin/zsh" ] || [ "$SHELL" = "/usr/bin/zsh" ]; then
+    SHELL_CONFIG="$HOME/.zshrc"
+elif [ "$SHELL" = "/bin/bash" ] || [ "$SHELL" = "/usr/bin/bash" ]; then
+    SHELL_CONFIG="$HOME/.bash_profile"
+else
+    # Fallback: check which shell is running this script
+    if [ -n "$ZSH_VERSION" ]; then
+        SHELL_CONFIG="$HOME/.zshrc"
+    else
+        SHELL_CONFIG="$HOME/.bash_profile"
+    fi
+fi
+
+# Create the config file if it doesn't exist
+if [ ! -f "$SHELL_CONFIG" ]; then
+    touch "$SHELL_CONFIG"
+    echo "Created $SHELL_CONFIG"
+fi
+
+# Source the configuration file
+if [ -f "$SHELL_CONFIG" ]; then
+    source "$SHELL_CONFIG"
+    echo "Sourced $SHELL_CONFIG"
+fi
 
 echo "Setup abgeschlossen!"
