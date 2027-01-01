@@ -1,11 +1,18 @@
 import os
 import json
 
-def directory_tree(path):
+def directory_tree(path, ancestors=frozenset()):
     # Create a dictionary to represent the directory tree
     tree = {"name": os.path.basename(path), "type": "directory", "children": []}
     
     try:
+        # Stop cycles without hiding links to the same directory in other branches.
+        info = os.stat(path)
+        identity = (info.st_dev, info.st_ino)
+        if identity in ancestors:
+            return tree
+        ancestors = ancestors | {identity}
+
         # Scan the directory contents
         with os.scandir(path) as it:
             for entry in it:
@@ -14,7 +21,7 @@ def directory_tree(path):
                     tree["children"].append({"name": entry.name, "type": "file"})
                 elif entry.is_dir():
                     # Recursively add directory information to the tree
-                    tree["children"].append(directory_tree(entry.path))
+                    tree["children"].append(directory_tree(entry.path, ancestors))
     except PermissionError:
         # Ignore directories/files that can't be accessed
         pass
